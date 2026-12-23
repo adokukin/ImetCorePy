@@ -62,6 +62,8 @@ namespace WebCorePy
         }
     }
 
+    public record PlotLink(string Method, string FileName);
+
     public struct WorkerResponse
     {
         public int id;
@@ -70,6 +72,7 @@ namespace WebCorePy
 
         public decimal progress;
         public string[] output;
+        public PlotLink[] plots;
 
         public WorkerResponse(WorkerResult result, WorkerState state, decimal progress, string[] output)
         {
@@ -86,6 +89,7 @@ namespace WebCorePy
         private Task _task;
         private CancellationToken ct;
         private int slot;
+        private readonly List<PlotLink> plots = new();
         private BufferBlock<WorkerRequest> _request_buffer;
         private BufferBlock<WorkerResponse> _response_buffer;
 
@@ -213,6 +217,7 @@ namespace WebCorePy
             
             if ((numAlgorithms > 0) && (request.train != null))
             {
+                lock (plots) plots.Clear();
                 workbook = new XLWorkbook();
                 worksheet = workbook.Worksheets.Add("training");
                 worksheet.Cell(1, 1).InsertData(new[] { "", "Folds", "Method", "R2", "MAE", "MSE", "Time", "Status" }, transpose: true);
@@ -266,6 +271,15 @@ namespace WebCorePy
                         logger.LogInformation(decorateLogMessage(
                             $"results received: {data.ToString()}"
                         ));
+                        var file = (string)data["plot"];
+                        var method = (string)data["method"];
+                        if (!string.IsNullOrEmpty(file) &&
+                            Path.GetFileName(file) == file &&
+                            Path.GetExtension(file).Equals(".html", StringComparison.OrdinalIgnoreCase) &&
+                            File.Exists(Path.Combine(Directory.GetCurrentDirectory(), $"Data{slot + 1}", file)))
+                        {
+                            lock (plots) plots.Add(new PlotLink(method, file));
+                        }
                         worksheet.Cell(currentAlgorithm + 2, 1).InsertData(new List<object> { 
                             currentAlgorithm + 1, 
                             (int)data["folds"], 
@@ -403,6 +417,7 @@ namespace WebCorePy
                     lock (messages)
                     {
                         response = new WorkerResponse(result, State, progress, messages.ToArray());
+                        lock (plots) response.plots = response.state == WorkerState.READY ? plots.ToArray() : Array.Empty<PlotLink>();
                         messages.Clear();
                     }
 

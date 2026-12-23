@@ -18,6 +18,10 @@
         {
             <h4>Отчет об обучении</h4>
             <div class="alert alert-success" role="alert">Сводные результаты обучения в виде файла доступны по <a target="_blank" href="/Data@(reply.slot)/report.xlsx">ссылке</a></div>
+            @foreach (var plot in reply.plots)
+            {
+                <div class="alert alert-success" role="alert">Диаграмма рассеяния метода <strong>@plot.Method</strong> доступна по <a target="_blank" rel="noopener" href="@($"/Data{reply.slot}/{Uri.EscapeDataString(plot.FileName)}")">ссылке</a></div>
+            }
         }
         @if (File.Exists(resultsPath))
         {
@@ -244,6 +248,7 @@
         public decimal progress { get; set; }
         public int? slot { get; set; }
         public string[] output { get; set; }
+        public PlotLink[] plots { get; set; } = Array.Empty<PlotLink>();
     }
 
     private JobStatusReply reply = null;
