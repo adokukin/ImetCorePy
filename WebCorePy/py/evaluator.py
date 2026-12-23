@@ -102,11 +102,12 @@ try:
         'mse': None,
         'time': None,
         'status': None,
-        'results': None
+        'results': None,
+        'plot': None
     }
 
     model = get_model(algorithm)
-    _, tX, ty = load_sample(args.train)
+    tdf, tX, ty = load_sample(args.train)
     print('Training sample \'{}\' loaded'.format(args.train), flush=True)
 
     if args.evaluate < 0:
@@ -147,6 +148,17 @@ try:
         results['time'] = (datetime.now() - start).total_seconds()
         results['results'] = "{}[{}]".format(filename, algorithm['name']) # TODO: use or remove
         results['status'] = extend_status(results['status'], 'ok')
+
+    if validator is not None:
+        try:
+            with redirect_stderr(sys.stdout):
+                from plots import plot_actual_vs_predicted
+                method = algorithm['name']
+                plot_path = os.path.join(os.path.dirname(args.train), f"plot-{method}.html")
+                plot_actual_vs_predicted(ty, predicted, method, plot_path, tdf.index.astype(str).tolist())
+            results['plot'] = os.path.basename(plot_path)
+        except Exception as plot_error:
+            print('Plot unavailable: {!a}'.format(plot_error), flush=True)
 
 except Exception as e:
     error = traceback.format_exc();

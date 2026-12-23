@@ -52,6 +52,7 @@ namespace WebCorePy.Controllers
             WorkerState? state = null;
             Decimal progress = 0;
             string[] output = [];
+            PlotLink[] plots = [];
             int? slot = response.target;
 
             if (response.response != null)
@@ -62,9 +63,10 @@ namespace WebCorePy.Controllers
                 state = workerResponse.state;
                 progress = workerResponse.progress;
                 output = workerResponse.output;
+                plots = workerResponse.plots;
             }
 
-            return Json(new { result = result, state = state, message = msg, progress = progress, output = output, slot = slot });
+            return Json(new { result = result, state = state, message = msg, progress = progress, output = output, plots, slot = slot });
         }
 
         private async ValueTask<Message> RequestDispatcher(int? slot, WorkerRequest data)
